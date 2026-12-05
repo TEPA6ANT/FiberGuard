@@ -32,9 +32,6 @@ FiberGuard может записывать логи, для вашего люб�
 Например:
 "fskn.exe -faberlog"
 
-## Совместимость
-
-Плагин протестирован и работает со [Steam версией игры](https://store.steampowered.com/app/3278750) с обновлении за 27 июня 2025 год (fskn.exe - SHA-256: 5FA40152E6D18C16A0381BB1CE31CD7B5EBEED8472E381904170CE235EE0C402 , Размер файла: 6844928 байт )
 
 # -=ENG=-
 
@@ -63,7 +60,3 @@ I tested it and played through the game twice. There were no crashes.
 FiberGuard can write logs, if you're curious. Diagnostic logging is disabled by default. To enable logging, launch the game with the parameter "-faberlog".
 
 For example: "fskn.exe -faberlog"
-
-## Compatibility
-
-The plugin has been tested and works with the [Steam version of the game](https://store.steampowered.com/app/3278750) with the update of June 27, 2025 (fskn.exe, SHA-256: 5FA40152E6D18C16A0381BB1CE31CD7B5EBEED8472E381904170CE235EE0C402, file size: 6844928 bytes).
