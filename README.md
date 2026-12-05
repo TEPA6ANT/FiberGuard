@@ -8,7 +8,7 @@
 ## Что на самом деле делает скрипт?
 
 Плагин исправляет ситуацию, при которой игровой код получает нулевой указатель (NULL) от функции ConvertThreadToFiber, а впоследствии передаёт его в SwitchToFiber.
-Такая ситуация могла приводить к аварийному завершению игры во время загрузки сохранений и игровых уровней.
+Такая ситуация могла приводить к аварийному завершению игры (или зависанию игры на 100% загрузки) во время загрузки сохранений и игровых уровней.
 
 ## Внимание
 
@@ -39,7 +39,7 @@ A lightweight ASI plugin that fixes crashes and freezes when loading certain lev
 
 ## What does the script actually do?
 
-The plugin fixes a situation where the game code receives a null pointer (NULL) from the "ConvertThreadToFiber" function and later passes it to "SwitchToFiber". This could cause the game to crash while loading saves and game levels.
+The plugin fixes a situation where the game code receives a null pointer (NULL) from the "ConvertThreadToFiber" function and later passes it to "SwitchToFiber". This could cause the game to crash (or the game freezes at 100% load) while loading saves and game levels.
 
 ## Warning
 
