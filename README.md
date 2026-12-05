@@ -27,10 +27,10 @@
 
 FiberGuard может записывать логи, для вашего любопытства.
 По умолчанию диагностические записи отключены.
-Для включения логирования необходимо запустить игру с параметром: "-faberlog"
+Для включения логирования необходимо запустить игру с параметром: "-fiberlog"
 
 Например:
-"fskn.exe -faberlog"
+"fskn.exe -fiberlog"
 
 
 # -=ENG=-
@@ -57,6 +57,6 @@ I tested it and played through the game twice. There were no crashes.
 
 ## Logging
 
-FiberGuard can write logs, if you're curious. Diagnostic logging is disabled by default. To enable logging, launch the game with the parameter "-faberlog".
+FiberGuard can write logs, if you're curious. Diagnostic logging is disabled by default. To enable logging, launch the game with the parameter "-fiberlog".
 
-For example: "fskn.exe -faberlog"
+For example: "fskn.exe -fiberlog"
