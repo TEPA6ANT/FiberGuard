@@ -1,4 +1,4 @@
-#include <stdarg.h>
+﻿#include <stdarg.h>
 
 
 #define WIN32_LEAN_AND_MEAN
@@ -16,7 +16,21 @@ using ConvertThreadToFiberFn = LPVOID(WINAPI*)(LPVOID);
 static ConvertThreadToFiberFn g_originalConvert = nullptr;
 static PVOID volatile* g_convertSlot = nullptr;
 
-static constexpr DWORD CONVERT_THREAD_TO_FIBER_RVA = 0x581194;
+//static constexpr DWORD CONVERT_THREAD_TO_FIBER_RVA = 0x581194;
+struct FiberBuildSlots
+{
+    DWORD convertRva;
+    DWORD switchRva;
+};
+
+static constexpr FiberBuildSlots g_builds[] =
+{
+    // Steam version
+    { 0x581194, 0x5811A0 },
+
+    // Disk version
+    { 0x586194, 0x5861A0 }
+};
 
 static SwitchToFiberFn g_original = nullptr;
 static PVOID volatile* g_slot = nullptr;
@@ -44,7 +58,7 @@ static bool IsFaberLogEnabled()
 
     for (int i = 1; i < argc; ++i)
     {
-        if (_wcsicmp(argv[i], L"-faberlog") == 0)
+        if (_wcsicmp(argv[i], L"-fiberlog") == 0)
         {
             enabled = true;
             break;
@@ -55,7 +69,7 @@ static bool IsFaberLogEnabled()
     return enabled;
 }
 
-static constexpr DWORD FIBER_POINTER_RVA = 0x5811A0;
+//static constexpr DWORD FIBER_POINTER_RVA = 0x5811A0;
 
 void Log(const char* format, ...)
 {
@@ -287,13 +301,10 @@ VOID WINAPI HookSwitchToFiber(LPVOID fiber)
     g_original(fiber);
 }
 
+
 DWORD WINAPI InitializePlugin(LPVOID)
 {
-    //g_loggingEnabled = IsFaberLogEnabled();
-
-    //SetLogPath();
-
-    Log("\r\n========== FiberGuard 2.0 ==========\r\n");
+    Log("\r\n========== FiberGuard 1.1 ==========\r\n");
     Log("Initialization started\r\n");
 
     HMODULE exe = GetModuleHandleA(nullptr);
@@ -306,25 +317,6 @@ DWORD WINAPI InitializePlugin(LPVOID)
 
     Log("EXE base: %p\r\n", exe);
 
-    if (!IsValidGameAddress(exe, FIBER_POINTER_RVA))
-    {
-        Log("ERROR: RVA is outside EXE image\r\n");
-        return 0;
-    }
-
-    g_slot = (PVOID volatile*)((BYTE*)exe + FIBER_POINTER_RVA);
-
-    MEMORY_BASIC_INFORMATION mbi{};
-
-    if (!VirtualQuery((PVOID)g_slot, &mbi, sizeof(mbi)) ||
-        mbi.State != MEM_COMMIT)
-    {
-        Log("ERROR: Pointer memory is not committed\r\n");
-        return 0;
-    }
-
-    Log("Pointer slot: %p\r\n", (PVOID)g_slot);
-
     HMODULE kernel32 = GetModuleHandleA("kernel32.dll");
     HMODULE kernelbase = GetModuleHandleA("KernelBase.dll");
 
@@ -336,12 +328,15 @@ DWORD WINAPI InitializePlugin(LPVOID)
         ? GetProcAddress(kernelbase, "SwitchToFiber")
         : nullptr;
 
-    Log("Kernel32 SwitchToFiber: %p\r\n", api1);
-    Log("KernelBase SwitchToFiber: %p\r\n", api2);
-
     FARPROC convertApi = kernel32
         ? GetProcAddress(kernel32, "ConvertThreadToFiber")
         : nullptr;
+
+    if (!api1 && !api2)
+    {
+        Log("ERROR: Cannot find SwitchToFiber\r\n");
+        return 0;
+    }
 
     if (!convertApi)
     {
@@ -349,68 +344,119 @@ DWORD WINAPI InitializePlugin(LPVOID)
         return 0;
     }
 
-    if (!IsValidGameAddress(exe, CONVERT_THREAD_TO_FIBER_RVA))
-    {
-        Log("ERROR: ConvertThreadToFiber RVA is invalid\r\n");
-        return 0;
-    }
+    Log("Kernel32 SwitchToFiber: %p\r\n", api1);
+    Log("KernelBase SwitchToFiber: %p\r\n", api2);
+    Log("ConvertThreadToFiber: %p\r\n", convertApi);
 
-    g_convertSlot =
-        (PVOID volatile*)((BYTE*)exe + CONVERT_THREAD_TO_FIBER_RVA);
+    // Ищем подходящую сборку по содержимому API-слотов.
+    bool buildFound = false;
 
-    // Ждем инициализации указателя игрой, максимум 30 секунд.
     PVOID current = nullptr;
     PVOID currentConvert = nullptr;
 
-    for (int i = 0; i < 300; ++i)
+    for (int i = 0; i < 300 && !buildFound; ++i)
     {
-        SIZE_T bytesRead = 0;
-
-        if (!ReadProcessMemory(
-            GetCurrentProcess(),
-            (LPCVOID)g_slot,
-            &current,
-            sizeof(current),
-            &bytesRead) || bytesRead != sizeof(current))
+        for (const auto& build : g_builds)
         {
-            Log("ERROR: Cannot read SwitchToFiber pointer\r\n");
-            return 0;
+            if (!IsValidGameAddress(exe, build.switchRva) ||
+                !IsValidGameAddress(exe, build.convertRva))
+            {
+                continue;
+            }
+
+            auto candidateSwitch =
+                (PVOID volatile*)((BYTE*)exe + build.switchRva);
+
+            auto candidateConvert =
+                (PVOID volatile*)((BYTE*)exe + build.convertRva);
+
+            MEMORY_BASIC_INFORMATION mbiSwitch{};
+            MEMORY_BASIC_INFORMATION mbiConvert{};
+
+            if (!VirtualQuery((PVOID)candidateSwitch,
+                &mbiSwitch, sizeof(mbiSwitch)) ||
+                mbiSwitch.State != MEM_COMMIT)
+            {
+                continue;
+            }
+
+            if (!VirtualQuery((PVOID)candidateConvert,
+                &mbiConvert, sizeof(mbiConvert)) ||
+                mbiConvert.State != MEM_COMMIT)
+            {
+                continue;
+            }
+
+            SIZE_T bytesRead = 0;
+
+            if (!ReadProcessMemory(
+                GetCurrentProcess(),
+                (LPCVOID)candidateSwitch,
+                &current,
+                sizeof(current),
+                &bytesRead) ||
+                bytesRead != sizeof(current))
+            {
+                continue;
+            }
+
+            bytesRead = 0;
+
+            if (!ReadProcessMemory(
+                GetCurrentProcess(),
+                (LPCVOID)candidateConvert,
+                &currentConvert,
+                sizeof(currentConvert),
+                &bytesRead) ||
+                bytesRead != sizeof(currentConvert))
+            {
+                continue;
+            }
+
+            bool switchMatches =
+                current == (PVOID)api1 ||
+                current == (PVOID)api2;
+
+            bool convertMatches =
+                currentConvert == (PVOID)convertApi;
+
+            if (switchMatches && convertMatches)
+            {
+                g_slot = candidateSwitch;
+                g_convertSlot = candidateConvert;
+
+                buildFound = true;
+
+                Log("[INFO] Game build detected\r\n");
+                Log("[INFO] Convert RVA: %08lX\r\n",
+                    build.convertRva);
+                Log("[INFO] Switch RVA: %08lX\r\n",
+                    build.switchRva);
+
+                break;
+            }
         }
 
-        bytesRead = 0;
-
-        if (!ReadProcessMemory(
-            GetCurrentProcess(),
-            (LPCVOID)g_convertSlot,
-            &currentConvert,
-            sizeof(currentConvert),
-            &bytesRead) || bytesRead != sizeof(currentConvert))
-        {
-            Log("ERROR: Cannot read ConvertThreadToFiber pointer\r\n");
-            return 0;
-        }
-
-        if ((current == (PVOID)api1 || current == (PVOID)api2) &&
-            currentConvert == (PVOID)convertApi)
-        {
-            break;
-        }
-
-        Sleep(100);
+        if (!buildFound)
+            Sleep(100);
     }
 
-    if (!current || currentConvert != (PVOID)convertApi ||
-        (current != (PVOID)api1 && current != (PVOID)api2))
+    if (!buildFound)
     {
-        Log("ERROR: Windows API pointers do not match\r\n");
+        Log("ERROR: Could not detect game build or API slots\r\n");
         return 0;
     }
 
-    Log("Game pointer value: %p\r\n", current);
+    Log("Switch slot: %p\r\n", (PVOID)g_slot);
+    Log("Convert slot: %p\r\n", (PVOID)g_convertSlot);
+
+    Log("Switch pointer: %p\r\n", current);
+    Log("Convert pointer: %p\r\n", currentConvert);
 
     g_original = (SwitchToFiberFn)current;
     g_originalConvert = (ConvertThreadToFiberFn)currentConvert;
 
+    // Сначала устанавливаем ConvertThreadToFiber.
     if (!InstallPointerHook(
         g_convertSlot,
         (PVOID)g_originalConvert,
@@ -420,6 +466,7 @@ DWORD WINAPI InitializePlugin(LPVOID)
         return 0;
     }
 
+    // Затем устанавливаем SwitchToFiber.
     if (!InstallPointerHook(
         g_slot,
         (PVOID)g_original,
@@ -434,6 +481,7 @@ DWORD WINAPI InitializePlugin(LPVOID)
 
     return 0;
 }
+
 
 void StartPlugin()
 {
