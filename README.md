@@ -19,7 +19,7 @@
 Изначально я грешил на скрипты, которые открыто можно редачить с помощью блокнота. А именно из-за того что игра не успевает обработать одно и уже делает другое. Но я ошибся, исправления скриптом, давали ложный успех. Т.е. вроде исправилось, но на самом деле нет.
 (Вернее исправление скрипта помогло лишь с одним уровнем)
 И я решил подключить ИИ и проехаться по .exe файлу игры с помощью WinDbg. В деббагинге машинного кода я полный ноль, поэтому тупо скопировал команду от ИИ, и ему отправлял вывод.
-И 2 дня анализа выяснялась проблема. Но ИИ мне долго не давал ответа на исправления, ходя вокруг да около проблемы. Проблема была известна, что в один момент игра записывала NULL при вызове ConvertThreadToFiber. Но именно что делать чтобы это исправить ИИ мне не давал. И я подумал использовать ASI Loader чтобы запустить отдельную dll. И ИИ мне предложил этот код для плагина. 
+И 2 дня анализа выяснялась проблема. Но ИИ мне долго не давал ответа на исправления, ходя вокруг да около проблемы. Было известно, что в один момент игра получает нулевой указатель при вызове ConvertThreadToFiber. Но именно что делать чтобы это исправить ИИ мне не давал. И я подумал использовать ASI Loader чтобы запустить отдельную dll. И ИИ мне предложил этот код для плагина. 
 Я проверил, прошёл игру два раза. Вылетов не было.
 
 ## Логирование
@@ -48,7 +48,7 @@ I, the author of this repository, am very bad at understanding machine code. Bec
 
 At first I blamed the scripts, which can be openly edited with Notepad. My theory was that the game didn't finish processing one thing before it started another. But I was wrong. Fixing the script gave a false success: it seemed to be fixed, but it wasn't. (More precisely, the script fix helped with only one level.)
 So I decided to bring in AI and go through the game's .exe file with WinDbg. I'm a complete zero at debugging machine code, so I simply copied the commands from the AI and sent it the output.
-The problem took 2 days of analysis to pin down. For a long time, though, the AI wouldn't give me a fix, circling around the problem. It was known that at one point the game stored NULL when calling "ConvertThreadToFiber". But the AI wouldn't tell me what to do to fix it. Then I thought of using an ASI Loader to run a separate DLL, and the AI suggested this code for the plugin.
+The problem took 2 days of analysis to pin down. For a long time, though, the AI wouldn't give me a fix, circling around the problem. It was known that at some point "ConvertThreadToFiber" returned NULL to the game. But the AI wouldn't tell me what to do to fix it. Then I thought of using an ASI Loader to run a separate DLL, and the AI suggested this code for the plugin.
 
 I tested it and played through the game twice. There were no crashes.
 
