@@ -12,7 +12,7 @@
 ## Внимание
 
 Я, тот кто создал этот репозиторий, очень плох в понимании машинного кода.
-По этому для выявления проблемы и создания этого скрипта был использован ИИ (ChatGPT)
+По этому для выявления проблемы и создания этого плагина был использован ИИ (ChatGPT)
 
 ## История проблемы
 
@@ -42,7 +42,7 @@ The plugin fixes a situation where the game code receives a null pointer (NULL) 
 
 ## Warning
 
-I, the author of this repository, am very bad at understanding machine code. Because of that, AI (ChatGPT) was used to identify the problem and create this script.
+I, the author of this repository, am very bad at understanding machine code. Because of that, AI (ChatGPT) was used to identify the problem and create this plugin.
 
 ## History of the problem
 
